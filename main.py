@@ -63,7 +63,22 @@ def load_config(path: Path) -> dict:
     if not path.exists():
         return cfg
     try:
-        for line in path.read_text(encoding="utf-8-sig").splitlines():
+        raw = path.read_text(encoding="utf-8-sig")
+        try:
+            data = json.loads(raw)
+        except Exception:
+            data = None
+        if isinstance(data, dict):
+            for k, v in data.items():
+                key = str(k).strip().lower()
+                if key in ("days", "rotate_days"):
+                    cfg["rotate_days"] = int(float(v))
+                elif key in ("traffic", "traffic_limit_gb"):
+                    cfg["traffic_limit_gb"] = int(float(v))
+                elif key in ("poll", "poll_interval_sec"):
+                    cfg["poll_interval_sec"] = float(v)
+            return cfg
+        for line in raw.splitlines():
             parts = line.strip().split()
             if len(parts) < 2:
                 continue
@@ -73,6 +88,8 @@ def load_config(path: Path) -> dict:
                 cfg["rotate_days"] = int(float(value))
             elif key == "traffic":
                 cfg["traffic_limit_gb"] = int(float(value))
+            elif key == "poll":
+                cfg["poll_interval_sec"] = float(value)
     except Exception:
         pass
     return cfg
