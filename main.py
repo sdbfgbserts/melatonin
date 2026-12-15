@@ -26,7 +26,6 @@ DEFAULTS = {"rotate_days": 3, "traffic_limit_gb": 50}
 TITLE = "Melatonin"
 ANNOUNCE = "Melatonin By Xetaon"
 UPDATE_INTERVAL = 1
-EXPIRE = "7952342400"
 
 def log(*parts) -> None:
     print("[main]", *parts, flush=True)
@@ -214,12 +213,11 @@ def json_configs_to_uris(data) -> list[str]:
 
 def meta_lines(state: dict) -> list[str]:
     used = int(state.get("used_bytes") or 0)
-    total = int(state.get("total_bytes") or 0)
     return [
         f"#profile-title: {TITLE}",
         f"#announce: {ANNOUNCE}",
         f"#profile-update-interval: {UPDATE_INTERVAL}",
-        f"#subscription-userinfo: upload=0; download={used}; total={total}; expire={EXPIRE}",
+        f"#subscription-userinfo: upload=0; download={used}; total=0; expire=0",
     ]
 
 def build_public_body(raw: bytes, state: dict) -> bytes:
