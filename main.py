@@ -15,6 +15,7 @@ from urllib.parse import quote, urlencode
 
 ROOT = Path(__file__).resolve().parent
 QUEUE_ENC = ROOT / "queue.enc"
+SUBS_PATH = ROOT / "subscriptions.txt"
 STATE_PATH = ROOT / "state.json"
 CONFIG_PATH = ROOT / "config.json"
 SUB_PATH = ROOT / "sub.txt"
@@ -53,6 +54,9 @@ def decrypt_queue(text: str, key_hex: str) -> list[str]:
     payload = _stream_xor(raw[16:], key, raw[:16])
     data = json.loads(payload.decode("utf-8"))
     return [str(x) for x in data if str(x).strip()]
+
+def save_subs(queue: list[str]) -> None:
+    SUBS_PATH.write_text(("\n".join(queue) + "\n") if queue else "", encoding="utf-8")
 
 def load_json(path: Path, fallback: dict) -> dict:
     if not path.exists():
@@ -298,6 +302,7 @@ def main() -> int:
         log("queue.enc not found")
         return 1
     queue = decrypt_queue(QUEUE_ENC.read_text(encoding="utf-8"), key_hex)
+    save_subs(queue)
     if not queue:
         log("queue is empty — пополни очередь (queue.enc)")
         return 0
@@ -317,6 +322,7 @@ def main() -> int:
             break
         log(f"подписка отдаёт заглушку (HWID/лимит), удаляю: {active[:45]}...")
         queue.pop(0)
+        save_subs(queue)
         QUEUE_ENC.write_text(encrypt_queue(queue, key_hex), encoding="utf-8")
 
     if not queue:
@@ -345,6 +351,7 @@ def main() -> int:
         log(f"{reason} -> удалена {active[:45]}...; осталось в очереди {len(queue)}")
         carry = int(state.get("nigg4") or 0) + int(state.get("nigg1") or 0)
         state = {"nigg": now, "nigg1": 0, "nigg2": 0, "nigg3": 0, "nigg4": carry}
+        save_subs(queue)
         QUEUE_ENC.write_text(encrypt_queue(queue, key_hex), encoding="utf-8")
         ui = None
         body = None
@@ -356,6 +363,7 @@ def main() -> int:
             if is_placeholder(body):
                 log(f"подписка отдаёт заглушку (HWID/лимит), удаляю: {active[:45]}...")
                 queue.pop(0)
+                save_subs(queue)
                 QUEUE_ENC.write_text(encrypt_queue(queue, key_hex), encoding="utf-8")
                 ui = None
                 body = None
