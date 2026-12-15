@@ -6,7 +6,7 @@ on:
   push:
     branches: [main]
     paths:
-      - "queue.enc"
+      - "encrypted"
       - "config.json"
       - "main.py"
       - ".github/workflows/main.yml"
@@ -39,7 +39,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           for attempt in 1 2 3; do
-            git add sub.txt state.json queue.enc subscriptions.txt
+            git add sub.txt state.json encrypted subscriptions.txt
             if git diff --cached --quiet; then
               echo "no changes"
               exit 0
