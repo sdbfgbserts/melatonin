@@ -1,23 +1,10 @@
-﻿name: main
+name: main
 
 on:
-  schedule:
-    - cron: "*/10 * * * *"
-  push:
-    branches: [main]
-    paths:
-      - "encrypted"
-      - "config.json"
-      - "main.py"
-      - ".github/workflows/main.yml"
   workflow_dispatch:
 
 permissions:
   contents: write
-
-concurrency:
-  group: main
-  cancel-in-progress: false
 
 jobs:
   main:
@@ -38,19 +25,10 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          for attempt in 1 2 3; do
-            git add sub.txt state.json encrypted subscriptions.txt
-            if git diff --cached --quiet; then
-              echo "no changes"
-              exit 0
-            fi
-            git commit -m "update subscription" || true
-            if git push; then
-              exit 0
-            fi
-            sleep 5
-            git fetch origin main
-            git reset --hard origin/main
-            python main.py
-          done
-          exit 1
+          git add sub.txt state.json encrypted subscriptions.txt
+          if git diff --cached --quiet; then
+            echo "no changes"
+            exit 0
+          fi
+          git commit -m "update subscription" || true
+          git push
