@@ -14,7 +14,7 @@ from pathlib import Path
 from urllib.parse import quote, urlencode
 
 ROOT = Path(__file__).resolve().parent
-QUEUE_ENC = ROOT / "queue.enc"
+QUEUE_ENC = ROOT / "encrypted"
 SUBS_PATH = ROOT / "subscriptions.txt"
 STATE_PATH = ROOT / "state.json"
 CONFIG_PATH = ROOT / "config.json"
@@ -299,12 +299,12 @@ def main() -> int:
     state.setdefault("nigg4", 0)
 
     if not QUEUE_ENC.exists():
-        log("queue.enc not found")
+        log("encrypted not found")
         return 1
     queue = decrypt_queue(QUEUE_ENC.read_text(encoding="utf-8"), key_hex)
     save_subs(queue)
     if not queue:
-        log("queue is empty — пополни очередь (queue.enc)")
+        log("queue is empty — пополни очередь (encrypted)")
         return 0
 
     now = time.time()
