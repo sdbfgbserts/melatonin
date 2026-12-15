@@ -184,35 +184,16 @@ def _vless_uri(item: dict, ob: dict) -> str | None:
     return f"vless://{uid}@{addr}:{port}?{urlencode(params, quote_via=quote)}#{quote(name)}"
 
 def json_configs_to_uris(data) -> list[str]:
-
-    def rank(ob: dict) -> int:
-        stream = ob.get("streamSettings") or {}
-        net = str(stream.get("network") or "tcp")
-        sec = str(stream.get("security") or "none")
-        if sec == "reality" and net == "tcp":
-            return 0
-        if net == "ws" and sec == "tls":
-            return 1
-        if net == "tcp":
-            return 2
-        if net in ("xhttp", "splithttp") and sec == "tls":
-            return 3
-        return 4
-
     uris: list[str] = []
     for item in data:
         if not isinstance(item, dict):
             continue
-        cands = []
         for ob in item.get("outbounds") or []:
             if not isinstance(ob, dict) or ob.get("protocol") != "vless":
                 continue
             uri = _vless_uri(item, ob)
             if uri:
-                cands.append((rank(ob), uri))
-        if cands:
-            cands.sort(key=lambda pair: pair[0])
-            uris.append(cands[0][1])
+                uris.append(uri)
     return uris
 
 def meta_lines(state: dict) -> list[str]:
