@@ -1,15 +1,3 @@
-#!/usr/bin/env python3
-"""
-Rotation job for GitHub Actions.
-
-Читает зашифрованную очередь queue.enc (ключ в секрете SUB_QUEUE_KEY),
-фетчит активную подписку (с HWID-заголовками Happ — иначе сервис отдаёт
-заглушки «Данное приложение не поддерживается»), проверяет: прошло
-rotate_days дней / трафик >= traffic_limit_gb / used >= total / истёк expire.
-Если пора — удаляет первую ссылку из очереди, берёт следующую и перезаписывает
-docs/sub.txt.
-"""
-
 from __future__ import annotations
 
 import base64
@@ -36,23 +24,16 @@ UA = "Happ/3.0 (Windows)"
 GB = 1024 ** 3
 DEFAULTS = {"rotate_days": 3, "traffic_limit_gb": 50}
 
-# Метаданные Happ для списочной подписки (vless://...). В JSON-формате
-# Happ их не принимает, поэтому JSON от сервис конвертируем в vless://.
 TITLE = "Melatonin"
 ANNOUNCE = "Melatonin By Xetaon"
 UPDATE_INTERVAL = 1
 EXPIRE = "7952342400"
 
-
 def log(*parts) -> None:
     print("[rotate]", *parts, flush=True)
 
-
 def hwid_for(url: str) -> str:
-    """Стабильный HWID для подписки — сервис привязывает устройство к первому
-    x-hwid и потом пускает только его."""
     return str(uuid.uuid5(uuid.NAMESPACE_URL, url))
-
 
 def _stream_xor(data: bytes, key: bytes, nonce: bytes) -> bytes:
     stream = bytearray()
@@ -62,13 +43,11 @@ def _stream_xor(data: bytes, key: bytes, nonce: bytes) -> bytes:
         counter += 1
     return bytes(a ^ b for a, b in zip(data, stream))
 
-
 def encrypt_queue(queue: list[str], key_hex: str) -> str:
     key = bytes.fromhex(key_hex)
     nonce = os.urandom(16)
     payload = json.dumps(queue, ensure_ascii=False).encode("utf-8")
     return base64.b64encode(nonce + _stream_xor(payload, key, nonce)).decode("ascii") + "\n"
-
 
 def decrypt_queue(text: str, key_hex: str) -> list[str]:
     key = bytes.fromhex(key_hex)
@@ -76,7 +55,6 @@ def decrypt_queue(text: str, key_hex: str) -> list[str]:
     payload = _stream_xor(raw[16:], key, raw[:16])
     data = json.loads(payload.decode("utf-8"))
     return [str(x) for x in data if str(x).strip()]
-
 
 def load_json(path: Path, fallback: dict) -> dict:
     if not path.exists():
@@ -90,7 +68,6 @@ def load_json(path: Path, fallback: dict) -> dict:
         result.update(data)
     return result
 
-
 def parse_userinfo(value: str | None) -> tuple[int, int, int] | None:
     if not value:
         return None
@@ -100,7 +77,6 @@ def parse_userinfo(value: str | None) -> tuple[int, int, int] | None:
     total = int(values.get("total", 0))
     expire = int(values.get("expire", 0))
     return upload + download, total, expire
-
 
 def fetch_sub(url: str) -> tuple[str | None, bytes | None]:
     headers = {
@@ -121,13 +97,10 @@ def fetch_sub(url: str) -> tuple[str | None, bytes | None]:
         log(f"fetch error: {exc}")
         return None, None
 
-
 NAME_EMOJI_RE = re.compile(r"[\u2600-\u27BF\uFE0F\u200D\u20E3]")
-
 
 def clean_remark(text: str) -> str:
     return re.sub(r"\s{2,}", " ", NAME_EMOJI_RE.sub("", str(text))).strip()
-
 
 def _vless_uri(item: dict, ob: dict) -> str | None:
     settings = ob.get("settings") or {}
@@ -208,10 +181,7 @@ def _vless_uri(item: dict, ob: dict) -> str | None:
     name = clean_remark(item.get("remarks") or ob.get("tag") or "server") or "server"
     return f"vless://{uid}@{addr}:{port}?{urlencode(params, quote_via=quote)}#{quote(name)}"
 
-
 def json_configs_to_uris(data) -> list[str]:
-    """сервис отдаёт JSON-массив xray-конфигов; берём по одному vless-outbound
-    на конфиг (предпочитая reality/tcp, затем ws/tls, затем xhttp/tls)."""
 
     def rank(ob: dict) -> int:
         stream = ob.get("streamSettings") or {}
@@ -243,7 +213,6 @@ def json_configs_to_uris(data) -> list[str]:
             uris.append(cands[0][1])
     return uris
 
-
 def meta_lines(state: dict) -> list[str]:
     used = int(state.get("used_bytes") or 0)
     total = int(state.get("total_bytes") or 0)
@@ -253,7 +222,6 @@ def meta_lines(state: dict) -> list[str]:
         f"#profile-update-interval: {UPDATE_INTERVAL}",
         f"#subscription-userinfo: upload=0; download={used}; total={total}; expire={EXPIRE}",
     ]
-
 
 def build_public_body(raw: bytes, state: dict) -> bytes:
     text = raw.decode("utf-8", "replace").lstrip()
@@ -267,7 +235,6 @@ def build_public_body(raw: bytes, state: dict) -> bytes:
             if uris:
                 return ("\n".join(meta_lines(state) + uris) + "\n").encode("utf-8")
     return raw
-
 
 def _has_real_outbound(cfg: dict) -> bool:
     if not isinstance(cfg, dict):
@@ -291,10 +258,7 @@ def _has_real_outbound(cfg: dict) -> bool:
                         return True
     return False
 
-
 def is_placeholder(body: bytes) -> bool:
-    """сервис на запрос без валидного HWID/с исчерпанным лимитом устройств
-    отдаёт фиктивные конфиги 0.0.0.0:1 с названиями-сообщениями."""
     text = body.decode("utf-8", "replace").strip()
     if not text:
         return True
@@ -318,7 +282,6 @@ def is_placeholder(body: bytes) -> bool:
             continue
         return False
     return True
-
 
 def main() -> int:
     key_hex = (os.environ.get("SUB_QUEUE_KEY") or "").strip()
@@ -345,7 +308,7 @@ def main() -> int:
     active = ""
     ui = None
     body = None
-    # Пропускаем мёртвые подписки (HWID-лимит / заглушки) — выкидываем из очереди.
+
     while queue:
         active = queue[0]
         ui, body = fetch_sub(active)
@@ -415,7 +378,6 @@ def main() -> int:
         f"used={state['used_bytes'] / GB:.2f} GB / {cfg.get('traffic_limit_gb')} GB"
     )
     return 0
-
 
 if __name__ == "__main__":
     sys.exit(main())
