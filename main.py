@@ -17,8 +17,7 @@ ROOT = Path(__file__).resolve().parent
 QUEUE_ENC = ROOT / "queue.enc"
 STATE_PATH = ROOT / "state.json"
 CONFIG_PATH = ROOT / "config.json"
-DOCS = ROOT / "docs"
-SUB_PATH = DOCS / "sub.txt"
+SUB_PATH = ROOT / "sub.txt"
 
 UA = "Happ/3.0 (Windows)"
 GB = 1024 ** 3
@@ -30,7 +29,7 @@ UPDATE_INTERVAL = 1
 EXPIRE = "7952342400"
 
 def log(*parts) -> None:
-    print("[rotate]", *parts, flush=True)
+    print("[main]", *parts, flush=True)
 
 def hwid_for(url: str) -> str:
     return str(uuid.uuid5(uuid.NAMESPACE_URL, url))
@@ -313,7 +312,7 @@ def main() -> int:
         active = queue[0]
         ui, body = fetch_sub(active)
         if body is None:
-            log("не удалось получить активную подписку; docs/sub.txt не тронут")
+            log("не удалось получить активную подписку; sub.txt не тронут")
             return 0
         if not is_placeholder(body):
             break
@@ -323,7 +322,7 @@ def main() -> int:
 
     if not queue:
         STATE_PATH.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        log("очередь пуста; docs/sub.txt оставлен как был")
+        log("очередь пуста; sub.txt оставлен как был")
         return 0
 
     usage = parse_userinfo(ui)
@@ -364,17 +363,16 @@ def main() -> int:
             break
         if body is None:
             STATE_PATH.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-            log("следующая подписка недоступна; docs/sub.txt оставлен как был")
+            log("следующая подписка недоступна; sub.txt оставлен как был")
             return 0
         usage = parse_userinfo(ui)
         if usage:
             state["used_bytes"], state["total_bytes"], state["expire_ts"] = usage
 
     STATE_PATH.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    DOCS.mkdir(exist_ok=True)
     SUB_PATH.write_bytes(build_public_body(body, state))
     log(
-        f"docs/sub.txt <- {len(body)} байт; активная {active[:45]}...; "
+        f"sub.txt <- {len(body)} байт; активная {active[:45]}...; "
         f"used={state['used_bytes'] / GB:.2f} GB / {cfg.get('traffic_limit_gb')} GB"
     )
     return 0
