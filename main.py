@@ -353,9 +353,6 @@ def main() -> int:
 
     usage = parse_userinfo(ui)
     reason = ""
-    elapsed = now - float(state["nigg"])
-    if elapsed >= int(cfg.get("rotate_days", 3)) * 86400:
-        reason = f"прошло {elapsed / 86400:.1f} дн."
     if usage:
         used, total, expire = usage
         state["nigg1"], state["nigg2"], state["nigg3"] = used, total, expire
