@@ -242,6 +242,7 @@ def meta_lines(state: dict) -> list[str]:
         f"#profile-update-interval: {UPDATE_INTERVAL}",
         f"#subscription-userinfo: upload=0; download={used}; total=0; expire=0",
         "#dns-from-json-enable: 0",
+        "#support-url: https://t.me/MelatoninVpnFree",
     ]
 
 def build_public_body(raw: bytes, state: dict) -> bytes:
