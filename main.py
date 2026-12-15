@@ -212,7 +212,7 @@ def json_configs_to_uris(data) -> list[str]:
     return uris
 
 def meta_lines(state: dict) -> list[str]:
-    used = int(state.get("used_bytes") or 0)
+    used = int(state.get("nigg1") or 0)
     return [
         f"#profile-title: {TITLE}",
         f"#announce: {ANNOUNCE}",
@@ -287,11 +287,11 @@ def main() -> int:
         return 1
     cfg = load_json(CONFIG_PATH, DEFAULTS)
     state = load_json(STATE_PATH, {})
-    if not state.get("activated_at"):
-        state["activated_at"] = time.time()
-    state.setdefault("used_bytes", 0)
-    state.setdefault("total_bytes", 0)
-    state.setdefault("expire_ts", 0)
+    if not state.get("nigg"):
+        state["nigg"] = time.time()
+    state.setdefault("nigg1", 0)
+    state.setdefault("nigg2", 0)
+    state.setdefault("nigg3", 0)
 
     if not QUEUE_ENC.exists():
         log("queue.enc not found")
@@ -325,12 +325,12 @@ def main() -> int:
 
     usage = parse_userinfo(ui)
     reason = ""
-    elapsed = now - float(state["activated_at"])
+    elapsed = now - float(state["nigg"])
     if elapsed >= int(cfg.get("rotate_days", 3)) * 86400:
         reason = f"прошло {elapsed / 86400:.1f} дн."
     if usage:
         used, total, expire = usage
-        state["used_bytes"], state["total_bytes"], state["expire_ts"] = used, total, expire
+        state["nigg1"], state["nigg2"], state["nigg3"] = used, total, expire
         limit = int(cfg.get("traffic_limit_gb", 50)) * GB
         if used >= limit:
             reason = f"трафик {used / GB:.2f} GB >= {cfg.get('traffic_limit_gb')} GB"
@@ -342,7 +342,7 @@ def main() -> int:
     if reason:
         queue.pop(0)
         log(f"{reason} -> удалена {active[:45]}...; осталось в очереди {len(queue)}")
-        state = {"activated_at": now, "used_bytes": 0, "total_bytes": 0, "expire_ts": 0}
+        state = {"nigg": now, "nigg1": 0, "nigg2": 0, "nigg3": 0}
         QUEUE_ENC.write_text(encrypt_queue(queue, key_hex), encoding="utf-8")
         ui = None
         body = None
@@ -365,13 +365,13 @@ def main() -> int:
             return 0
         usage = parse_userinfo(ui)
         if usage:
-            state["used_bytes"], state["total_bytes"], state["expire_ts"] = usage
+            state["nigg1"], state["nigg2"], state["nigg3"] = usage
 
     STATE_PATH.write_text(json.dumps(state, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     SUB_PATH.write_bytes(build_public_body(body, state))
     log(
         f"sub.txt <- {len(body)} байт; активная {active[:45]}...; "
-        f"used={state['used_bytes'] / GB:.2f} GB / {cfg.get('traffic_limit_gb')} GB"
+        f"used={state['nigg1'] / GB:.2f} GB / {cfg.get('traffic_limit_gb')} GB"
     )
     return 0
 
