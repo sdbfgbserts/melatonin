@@ -213,6 +213,7 @@ def json_configs_to_uris(data) -> list[str]:
             uri = _vless_uri(item, ob)
             if uri:
                 uris.append(uri)
+                break
     return uris
 
 def meta_lines(state: dict) -> list[str]:
