@@ -25,7 +25,7 @@ GB = 1024 ** 3
 DEFAULTS = {"rotate_days": 3, "traffic_limit_gb": 50}
 
 TITLE = "Melatonin"
-ANNOUNCE = "Melatonin By Xetaon"
+ANNOUNCE = "Melatonin Vpn Created By Xetaon\nLifeTime Subscribe"
 UPDATE_INTERVAL = 1
 
 def log(*parts) -> None:
@@ -218,11 +218,13 @@ def json_configs_to_uris(data) -> list[str]:
 
 def meta_lines(state: dict) -> list[str]:
     used = int(state.get("nigg1") or 0) + int(state.get("nigg4") or 0)
+    announce = "base64:" + base64.b64encode(ANNOUNCE.encode("utf-8")).decode("ascii")
     return [
         f"#profile-title: {TITLE}",
-        f"#announce: {ANNOUNCE}",
+        f"#announce: {announce}",
         f"#profile-update-interval: {UPDATE_INTERVAL}",
         f"#subscription-userinfo: upload=0; download={used}; total=0; expire=0",
+        "#dns-from-json-enable: 0",
     ]
 
 def build_public_body(raw: bytes, state: dict) -> bytes:
@@ -233,10 +235,9 @@ def build_public_body(raw: bytes, state: dict) -> bytes:
         except Exception:
             data = None
         if isinstance(data, list):
-            for item in data:
-                if isinstance(item, dict) and item.get("remarks"):
-                    item["remarks"] = clean_remark(item["remarks"])
-            return json.dumps(data, ensure_ascii=False).encode("utf-8")
+            uris = json_configs_to_uris(data)
+            if uris:
+                return ("\n".join(meta_lines(state) + uris) + "\n").encode("utf-8")
     return raw
 
 def _has_real_outbound(cfg: dict) -> bool:
