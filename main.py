@@ -212,7 +212,7 @@ def json_configs_to_uris(data) -> list[str]:
     return uris
 
 def meta_lines(state: dict) -> list[str]:
-    used = int(state.get("nigg1") or 0)
+    used = int(state.get("nigg1") or 0) + int(state.get("nigg4") or 0)
     return [
         f"#profile-title: {TITLE}",
         f"#announce: {ANNOUNCE}",
@@ -292,6 +292,7 @@ def main() -> int:
     state.setdefault("nigg1", 0)
     state.setdefault("nigg2", 0)
     state.setdefault("nigg3", 0)
+    state.setdefault("nigg4", 0)
 
     if not QUEUE_ENC.exists():
         log("queue.enc not found")
@@ -342,7 +343,8 @@ def main() -> int:
     if reason:
         queue.pop(0)
         log(f"{reason} -> удалена {active[:45]}...; осталось в очереди {len(queue)}")
-        state = {"nigg": now, "nigg1": 0, "nigg2": 0, "nigg3": 0}
+        carry = int(state.get("nigg4") or 0) + int(state.get("nigg1") or 0)
+        state = {"nigg": now, "nigg1": 0, "nigg2": 0, "nigg3": 0, "nigg4": carry}
         QUEUE_ENC.write_text(encrypt_queue(queue, key_hex), encoding="utf-8")
         ui = None
         body = None
