@@ -58,6 +58,25 @@ def decrypt_queue(text: str, key_hex: str) -> list[str]:
 def save_subs(queue: list[str]) -> None:
     SUBS_PATH.write_text(("\n".join(queue) + "\n") if queue else "", encoding="utf-8")
 
+def load_config(path: Path) -> dict:
+    cfg = dict(DEFAULTS)
+    if not path.exists():
+        return cfg
+    try:
+        for line in path.read_text(encoding="utf-8-sig").splitlines():
+            parts = line.strip().split()
+            if len(parts) < 2:
+                continue
+            key = parts[0].strip().lower()
+            value = parts[1].strip()
+            if key == "days":
+                cfg["rotate_days"] = int(float(value))
+            elif key == "traffic":
+                cfg["traffic_limit_gb"] = int(float(value))
+    except Exception:
+        pass
+    return cfg
+
 def load_json(path: Path, fallback: dict) -> dict:
     if not path.exists():
         return dict(fallback)
@@ -270,7 +289,7 @@ def main() -> int:
     if not key_hex:
         log("SUB_QUEUE_KEY is missing")
         return 1
-    cfg = load_json(CONFIG_PATH, DEFAULTS)
+    cfg = load_config(CONFIG_PATH)
     state = load_json(STATE_PATH, {})
     if not state.get("nigg"):
         state["nigg"] = time.time()
