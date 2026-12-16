@@ -221,15 +221,8 @@ def _vless_uri(item: dict, ob: dict) -> str | None:
         params.append(("headerType", str(header.get("type") or "none")))
 
     finalmask = stream.get("finalmask") or ob.get("finalmask") or {}
-    for part in finalmask.get("tcp") or []:
-        if not isinstance(part, dict) or part.get("type") != "fragment":
-            continue
-        st = part.get("settings") or {}
-        length = st.get("length")
-        if length:
-            delay = st.get("delay", "0")
-            packets = st.get("packets", "tlshello")
-            params.append(("fragment", f"{length},{delay},{packets}"))
+    if isinstance(finalmask, dict) and finalmask:
+        params.append(("fm", json.dumps(finalmask, ensure_ascii=False, separators=(",", ":"))))
 
     name = clean_remark(item.get("remarks") or ob.get("tag") or "server") or "server"
     return f"vless://{uid}@{addr}:{port}?{urlencode(params, quote_via=quote)}#{quote(name)}"
