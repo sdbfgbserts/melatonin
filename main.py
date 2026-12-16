@@ -261,9 +261,10 @@ def build_public_body(raw: bytes, state: dict) -> bytes:
         except Exception:
             data = None
         if isinstance(data, list):
-            uris = json_configs_to_uris(data)
-            if uris:
-                return ("\n".join(meta_lines(state) + uris) + "\n").encode("utf-8")
+            for item in data:
+                if isinstance(item, dict) and item.get("remarks"):
+                    item["remarks"] = clean_remark(item["remarks"])
+            return json.dumps(data, ensure_ascii=False).encode("utf-8")
     return raw
 
 def _has_real_outbound(cfg: dict) -> bool:
