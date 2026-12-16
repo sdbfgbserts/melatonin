@@ -189,6 +189,10 @@ def _vless_uri(item: dict, ob: dict) -> str | None:
             params.append(("alpn", ",".join(map(str, alpn))))
         elif isinstance(alpn, str) and alpn:
             params.append(("alpn", alpn))
+        if ts.get("pinnedPeerCertSha256"):
+            params.append(("pcs", str(ts["pinnedPeerCertSha256"])))
+        if ts.get("verifyPeerCertByName"):
+            params.append(("pcn", str(ts["verifyPeerCertByName"])))
 
     if net == "ws":
         ws = stream.get("wsSettings") or {}
@@ -215,6 +219,17 @@ def _vless_uri(item: dict, ob: dict) -> str | None:
         tcp = stream.get("tcpSettings") or {}
         header = tcp.get("header") or {}
         params.append(("headerType", str(header.get("type") or "none")))
+
+    finalmask = stream.get("finalmask") or ob.get("finalmask") or {}
+    for part in finalmask.get("tcp") or []:
+        if not isinstance(part, dict) or part.get("type") != "fragment":
+            continue
+        st = part.get("settings") or {}
+        length = st.get("length")
+        if length:
+            delay = st.get("delay", "0")
+            packets = st.get("packets", "tlshello")
+            params.append(("fragment", f"{length},{delay},{packets}"))
 
     name = clean_remark(item.get("remarks") or ob.get("tag") or "server") or "server"
     return f"vless://{uid}@{addr}:{port}?{urlencode(params, quote_via=quote)}#{quote(name)}"
